@@ -1,0 +1,20 @@
+services:
+  samba-lab:
+    image: dperson/samba:latest
+    container_name: samba-lab
+    restart: unless-stopped
+    ports:
+      - "139:139"
+      - "445:445"
+    environment:
+      TZ: "America/Sao_Paulo"
+      WORKGROUP: "LAB"
+    volumes:
+      - ./dados/publico:/mount/publico
+      - ./dados/ti:/mount/ti
+    # Cria 2 usuários fictícios de laboratório e 2 compartilhamentos com níveis de permissão diferentes
+    command: >
+      -u "analista;Lab@2026!"
+      -u "leitor;Lab@2026!"
+      -s "Publico;/mount/publico;yes;yes;yes;all;none"
+      -s "TI;/mount/ti;yes;no;no;analista,leitor;none;analista"

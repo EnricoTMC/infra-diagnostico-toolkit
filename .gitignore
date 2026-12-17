@@ -1,5 +1,9 @@
 # Relatórios gerados pelos scripts
 diagnostico-*.txt
+auditoria-ad-*.txt
+
+# Dados temporários do laboratório Docker
+labs/samba-docker/dados/
 
 # Arquivos de sistema / editores
 .DS_Store

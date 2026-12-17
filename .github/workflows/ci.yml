@@ -1,0 +1,44 @@
+name: CI - Validação de Scripts
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  lint-and-test-bash:
+    name: ShellCheck e Testes Funcionais (Linux)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout do repositório
+        uses: actions/checkout@v4
+
+      - name: Instalar ShellCheck
+        run: sudo apt-get update && sudo apt-get install -y shellcheck
+
+      - name: Validar sintaxe Bash (bash -n)
+        run: |
+          for script in scripts/linux/*.sh; do
+            echo "Checando sintaxe: $script"
+            bash -n "$script"
+          done
+
+      - name: Executar ShellCheck nos scripts Linux
+        run: shellcheck scripts/linux/*.sh
+
+      - name: Testar execução do diagnostico-rede-samba.sh
+        run: |
+          chmod +x scripts/linux/diagnostico-rede-samba.sh
+          ./scripts/linux/diagnostico-rede-samba.sh --help
+          ./scripts/linux/diagnostico-rede-samba.sh
+
+      - name: Testar execução do backup-rotativo.sh (dry-run e backup real)
+        run: |
+          chmod +x scripts/linux/backup-rotativo.sh
+          mkdir -p /tmp/teste-origem /tmp/teste-destino
+          echo "arquivo de teste" > /tmp/teste-origem/exemplo.txt
+          ./scripts/linux/backup-rotativo.sh --origem /tmp/teste-origem --destino /tmp/teste-destino --dias 7 --dry-run
+          ./scripts/linux/backup-rotativo.sh --origem /tmp/teste-origem --destino /tmp/teste-destino --dias 7
+          ls -lh /tmp/teste-destino
