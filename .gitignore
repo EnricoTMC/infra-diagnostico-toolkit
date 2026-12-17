@@ -1,0 +1,8 @@
+# Relatórios gerados pelos scripts
+diagnostico-*.txt
+
+# Arquivos de sistema / editores
+.DS_Store
+Thumbs.db
+*.swp
+.vscode/
