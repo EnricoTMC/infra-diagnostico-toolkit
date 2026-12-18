@@ -1,21 +1,17 @@
-# Laboratório Docker: Servidor Samba (SMB/CIFS)
+# Lab Docker: servidor Samba local
 
-Ambiente isolado em **Docker** para praticar mapeamento de pastas em rede, testes de permissões (leitura vs. leitura/escrita) e validação de conectividade SMB (`445`/`139`) entre estações **Windows** e um servidor **Linux/Samba** sem precisar subir uma VM completa.
+Subo esse container quando quero testar acesso SMB (portas `139` e `445`) e permissões de leitura/escrita pelo Windows sem precisar criar uma VM inteira.
 
-> **Aviso:** As credenciais definidas no `docker-compose.yml` são **exclusivas para laboratório local**. Nunca utilize senhas simples ou usuários genéricos em produção.
+As senhas no `docker-compose.yml` são só para laboratório local.
 
----
+## Pastas e usuários do lab
 
-## Usuários e Compartilhamentos do Lab
-
-| Compartilhamento | Caminho no container | Acesso |
+| Pasta | Caminho no container | Permissão |
 | :--- | :--- | :--- |
-| `Publico` | `/mount/publico` | Leitura pública (convidados/todos) |
-| `TI` | `/mount/ti` | `analista` (leitura e escrita) · `leitor` (somente leitura) |
+| `Publico` | `/mount/publico` | Leitura aberta |
+| `TI` | `/mount/ti` | `analista` (leitura/escrita) e `leitor` (só leitura) |
 
----
-
-## Como Subir o Laboratório
+## Como subir
 
 ```bash
 cd labs/samba-docker
@@ -23,29 +19,21 @@ mkdir -p dados/publico dados/ti
 docker compose up -d
 ```
 
-Verificar se o container está ativo e com portas SMB expostas:
+Para checar se subiu e validar o `smb.conf`:
 
 ```bash
 docker ps --filter name=samba-lab
 docker exec samba-lab testparm -s
 ```
 
----
+## Como testar no Windows
 
-## Como Testar a partir do Windows
-
-1. Verificar conectividade na porta SMB (`445`):
+1. Conferir se a porta 445 responde:
    ```powershell
    Test-NetConnection localhost -Port 445
    ```
-2. Abrir o Explorador de Arquivos e acessar:
+2. Abrir no Explorador de Arquivos:
    - `\\localhost\Publico`
-   - `\\localhost\TI` (testar primeiro com `leitor` confirmando bloqueio de escrita, e depois com `analista` confirmando criação/edição de arquivos).
+   - `\\localhost\TI` (testar primeiro com `leitor` e depois com `analista`)
 
----
-
-## Encerrar o Ambiente
-
-```bash
-docker compose down
-```
+Para parar o lab: `docker compose down`.

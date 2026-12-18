@@ -1,38 +1,28 @@
-# Checklist de Troubleshooting de Redes em Camadas (N1 / N2)
+# Checklist de troubleshooting de redes (N1 / N2)
 
-Guia prático para investigar falhas de conectividade de forma ordenada, evitando tentativas aleatórias e facilitando o escalonamento documentado quando necessário.
+Ordem que sigo para investigar problemas de rede sem ficar chutando causa. Ajuda a isolar rápido se o problema está na máquina, na rede local, no DNS ou no servidor.
 
----
+## 1. Perguntas antes de mexer na máquina
 
-## 1. Levantamento Inicial (antes de mexer na máquina)
+1. Afeta só um computador, um setor/switch ou a empresa inteira?
+2. Qual a mensagem exata de erro (`DNS_PROBE_FINISHED`, `Acesso negado`, `Tempo limite esgotado`)?
+3. Funcionava antes? Teve queda de energia, troca de cabo, atualização ou troca de senha?
+4. Está no cabo (Ethernet), Wi-Fi ou VPN?
 
-Ao receber um chamado de "sem internet" ou "sistema fora do ar", confirme primeiro:
+## 2. Testes em camadas (de baixo para cima)
 
-1. **Escopo:** o problema afeta **apenas 1 usuário**, **um setor/switch** ou **toda a empresa**?
-2. **Sintoma exato:** aparece alguma mensagem de erro (ex.: `DNS_PROBE_FINISHED`, `Acesso negado`, `Tempo limite esgotado`)?
-3. **Linha do tempo:** funcionava normalmente antes? Houve troca de cabo, queda de energia, atualização ou mudança de senha?
-4. **Tipo de conexão:** rede cabeada (Ethernet), Wi-Fi corporativo ou VPN?
-
----
-
-## 2. Diagnóstico em Camadas (de baixo para cima)
-
-Siga a ordem abaixo para isolar rapidamente onde está a falha:
-
-| Camada | O que validar | Windows (CMD/PowerShell) | Linux (Bash) | Causa provável se falhar |
+| Camada | O que olhar | Windows (CMD/PowerShell) | Linux (Bash) | Causa comum se falhar |
 | :--- | :--- | :--- | :--- | :--- |
-| **1. Física / Link** | Cabo conectado, LED da placa/switch aceso, Wi-Fi conectado | `Get-NetAdapter` | `ip -br link` | Cabo danificado, porta do switch inativa, driver/adaptador desabilitado |
-| **2. Endereço IP / DHCP** | IP válido na faixa da rede (não APIPA `169.254.x.x`) | `ipconfig /all` | `ip -br addr` | Falha no servidor DHCP, VLAN incorreta ou conflito de IP |
-| **3. Gateway Local** | Comunicação até o roteador/firewall local | `ping <gateway>` | `ping -c 4 <gateway>` | Bloqueio na rede local, cabo/switch intermediário ou IP/máscara incorreta |
-| **4. Rota Externa (IP)** | Saída para a internet sem depender de DNS | `ping 1.1.1.1` / `tracert 1.1.1.1` | `ping -c 4 1.1.1.1` / `tracepath 1.1.1.1` | Queda do link ISP, firewall bloqueando saída ou rota padrão ausente |
-| **5. Resolução DNS** | Tradução de nomes para IP (interno e externo) | `nslookup google.com` | `getent hosts google.com` ou `dig google.com` | DNS interno/AD indisponível ou configuração de DNS incorreta na estação |
-| **6. Serviço / Aplicação** | Porta/serviço de destino respondendo (ex.: SMB 445, HTTPS 443) | `Test-NetConnection <host> -Port 445` | `ss -tlnp` / `nc -zv <host> 445` | Serviço parado no servidor, firewall de host ou permissão/credencial expirada |
+| 1. Física / Link | Cabo encaixado, LED da placa/switch, Wi-Fi | `Get-NetAdapter` | `ip -br link` | Cabo ruim, porta de switch parada, adaptador desativado |
+| 2. IP / DHCP | IP na faixa correta (não `169.254.x.x`) | `ipconfig /all` | `ip -br addr` | DHCP fora, VLAN errada ou conflito de IP |
+| 3. Gateway | Resposta do roteador/firewall local | `ping <gateway>` | `ping -c 4 <gateway>` | Problema na rede local, switch ou máscara errada |
+| 4. Saída por IP | Internet sem depender de DNS | `ping 1.1.1.1` / `tracert 1.1.1.1` | `ping -c 4 1.1.1.1` / `tracepath 1.1.1.1` | Link ISP fora, bloqueio no firewall ou sem rota padrão |
+| 5. DNS | Tradução de nomes internos e externos | `nslookup google.com` | `getent hosts google.com` | DNS interno/AD parado ou mal configurado na estação |
+| 6. Serviço / Porta | Porta do serviço respondendo (ex.: 445, 443) | `Test-NetConnection <host> -Port 445` | `ss -tlnp` / `nc -zv <host> 445` | Serviço parado no servidor, firewall local ou credencial |
 
----
+## 3. Comandos que mais uso
 
-## 3. Comandos Rápidos Mais Usados no Dia a Dia
-
-### Windows
+Windows:
 ```cmd
 ipconfig /all
 ipconfig /release && ipconfig /renew
@@ -42,7 +32,7 @@ tracert 1.1.1.1
 nslookup <dominio>
 ```
 
-### Linux
+Linux:
 ```bash
 ip -br addr
 ip route show default
@@ -51,15 +41,9 @@ getent hosts google.com
 ss -tlnp
 ```
 
----
+## 4. O que anotar antes de escalonar (N1 -> N2)
 
-## 4. Critérios de Escalonamento (N1 → N2 / Infraestrutura)
-
-Antes de escalonar um incidente de rede ou acesso para o Analista de Infraestrutura, registre no chamado:
-
-- **Usuário, estação/hostname e setor afetado.**
-- **Escopo validado** (isolado ou geral).
-- **Evidência dos testes realizados** (saída do script `diagnostico-estacao.ps1` ou prints de `ipconfig`/`ping`/`tracert`).
-- **Ações já tentadas** (ex.: troca de cabo/porta, renovação de IP, reinício de serviço local) e horário do início do incidente.
-
-Essa padronização elimina retrabalho e reduz o tempo de resolução do incidente.
+- Usuário, hostname da máquina e setor
+- Se é isolado ou geral
+- Saída do `diagnostico-estacao.ps1` ou prints de `ipconfig`, `ping` e `tracert`
+- O que já foi testado (troca de cabo, renovação de IP, reinício) e horário de início

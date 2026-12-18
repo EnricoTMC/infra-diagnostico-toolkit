@@ -1,71 +1,60 @@
-# Infra Diagnóstico Toolkit
+# infra-diagnostico-toolkit
 
 [![CI - Validação de Scripts](https://github.com/EnricoTMC/infra-diagnostico-toolkit/actions/workflows/ci.yml/badge.svg)](https://github.com/EnricoTMC/infra-diagnostico-toolkit/actions/workflows/ci.yml)
 
-Conjunto de **scripts de diagnóstico, backup e auditoria (PowerShell e Bash)**, **guias práticos de infraestrutura** e **laboratório Docker** voltados para rotinas reais de **Suporte Técnico (N1/N2)**, **Redes**, **Backup** e ambientes híbridos **Windows e Linux (Samba + Active Directory)**.
+Juntei aqui scripts em PowerShell e Bash, guias rápidos e um lab em Docker que montei com base na minha rotina de suporte técnico N1/N2 e estudos de redes, Windows, Active Directory e Linux (Samba).
 
-O objetivo deste repositório é padronizar a coleta inicial de evidências técnicas em chamados, automatizar verificações repetitivas de infraestrutura e manter laboratórios reproduzíveis para estudo e validação prática.
+A ideia é ter à mão comandos prontos para coletar informações de máquina/rede rápido em chamados, automatizar backup simples no Linux e testar permissões de compartilhamento sem precisar subir uma VM inteira.
 
----
-
-## Estrutura do Repositório
+## O que tem no repositório
 
 ```text
 infra-diagnostico-toolkit/
-├── .github/workflows/
-│   └── ci.yml                              # CI automático: bash -n, ShellCheck e testes funcionais
+├── .github/workflows/ci.yml               # Valida os scripts .sh com bash -n e ShellCheck
 ├── scripts/
 │   ├── windows/
-│   │   ├── diagnostico-estacao.ps1         # Diagnóstico completo de estação Windows (rede, AD, RAM, disco)
-│   │   └── auditoria-ad.ps1                # Auditoria de contas no Active Directory (bloqueadas/inativas/expiradas)
+│   │   ├── diagnostico-estacao.ps1        # Coleta dados de SO, RAM, disco, IP, DNS, gateway e AD
+│   │   └── auditoria-ad.ps1               # Lista contas bloqueadas, inativas e senhas expiradas no AD
 │   └── linux/
-│       ├── diagnostico-rede-samba.sh       # Diagnóstico de sistema, rede e serviço Samba (SMB/CIFS)
-│       └── backup-rotativo.sh              # Backup automatizado (.tar.gz) com log e retenção por dias
+│       ├── diagnostico-rede-samba.sh      # Checa recursos, rede, serviços Samba e sintaxe (testparm)
+│       └── backup-rotativo.sh             # Backup em .tar.gz com log e limpeza de arquivos antigos
 ├── labs/
-│   └── samba-docker/
-│       ├── docker-compose.yml              # Container Samba pronto para testes de compartilhamento/permissões
-│       └── README.md                       # Passo a passo para subir e testar o lab no Windows/Linux
-├── docs/
-│   ├── checklist-troubleshooting-redes.md  # Fluxo de diagnóstico em camadas (Windows e Linux)
-│   └── lab-samba-active-directory.md       # Guia técnico de integração Samba (Linux) + Active Directory
-├── .gitignore
-└── LICENSE
+│   └── samba-docker/                      # Container Samba para testar acesso e permissões SMB
+└── docs/
+    ├── checklist-troubleshooting-redes.md # Passo a passo de diagnóstico em camadas (Windows e Linux)
+    └── lab-samba-active-directory.md      # Anotações de lab sobre Samba + Active Directory
 ```
 
----
-
-## Scripts Disponíveis
+## Como usar os scripts
 
 ### Windows (PowerShell)
 
-#### 1. `scripts/windows/diagnostico-estacao.ps1`
-Coleta dados essenciais de estação corporativa para agilizar o atendimento N1 ou embasar escalonamento documentado (N2/N3): hostname, usuário, ingresso em domínio AD (`LOGONSERVER`), uptime, RAM, discos, IPv4/gateway/DNS e testes de conectividade em camadas.
+**Diagnóstico de estação (`scripts/windows/diagnostico-estacao.ps1`)**  
+Puxa hostname, usuário, domínio/LOGONSERVER, uptime, uso de RAM e disco, interfaces de rede e testa conectividade até o gateway, IP externo (`1.1.1.1`) e DNS. Com `-ExportarRelatorio`, gera um `.txt` pronto para anexar no chamado.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\scripts\windows\diagnostico-estacao.ps1
 powershell -ExecutionPolicy Bypass -File .\scripts\windows\diagnostico-estacao.ps1 -ExportarRelatorio
 ```
 
-#### 2. `scripts/windows/auditoria-ad.ps1`
-Auditoria de governança e segurança de contas no **Active Directory** (requer módulo RSAT `ActiveDirectory`): lista contas bloqueadas, contas ativas com senha expirada, usuários inativos há mais de `N` dias e contas com `PasswordNeverExpires`.
+**Auditoria de contas no Active Directory (`scripts/windows/auditoria-ad.ps1`)**  
+Precisa do módulo RSAT `ActiveDirectory`. Mostra contas bloqueadas, senhas expiradas, usuários sem logon há mais de `N` dias e contas com senha que nunca expira.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\scripts\windows\auditoria-ad.ps1 -DiasInatividade 90 -ExportarRelatorio
 ```
 
----
-
 ### Linux (Bash)
 
-#### 3. `scripts/linux/diagnostico-rede-samba.sh`
-Verifica recursos do host (memória, disco, kernel, uptime), interfaces/rotas/DNS, conectividade em camadas, status dos serviços Samba (`smbd`/`nmbd`/`winbind`), portas SMB (`139`/`445`) e valida a sintaxe do `/etc/samba/smb.conf` com `testparm -s`.
+**Diagnóstico de host e Samba (`scripts/linux/diagnostico-rede-samba.sh`)**  
+Mostra memória, disco, IPs, rotas, DNS, testa gateway/internet e, se o Samba estiver instalado, verifica `smbd`/`nmbd`, portas `139`/`445` e roda `testparm -s`.
 
 ```bash
 chmod +x scripts/linux/diagnostico-rede-samba.sh
 ./scripts/linux/diagnostico-rede-samba.sh --exportar
 ```
 
-**Exemplo real de saída:**
+Exemplo do que sai no terminal:
 
 ```text
 ====================================================================
@@ -78,11 +67,6 @@ Sistema  : Ubuntu 24.04.5 LTS
 Kernel   : 6.18.65
 Uptime   : up 1 hour, 51 minutes
 
---- 2. REDE (INTERFACES, ROTA PADRÃO E DNS) ---
-Interfaces:
-lo               UNKNOWN        127.0.0.1/8
-enp0s3           UP             192.168.0.2/30
-
 --- 3. TESTES DE CONECTIVIDADE EM CAMADAS ---
 Gateway (192.168.0.1)     : OK
 Internet IP (1.1.1.1)     : OK
@@ -93,39 +77,19 @@ Serviço smbd : active
 Sintaxe do /etc/samba/smb.conf: OK
 ```
 
-#### 4. `scripts/linux/backup-rotativo.sh`
-Compacta diretórios em `.tar.gz` com timestamp, registra log de execução e aplica política automática de retenção (removendo arquivos mais antigos que `--dias`). Suporta simulação segura com `--dry-run`.
+**Backup rotativo (`scripts/linux/backup-rotativo.sh`)**  
+Compacta uma pasta em `.tar.gz`, grava log e apaga backups mais antigos que o prazo definido em `--dias`. Dá para simular antes com `--dry-run`.
 
 ```bash
 chmod +x scripts/linux/backup-rotativo.sh
-
-# Simulação sem gravar arquivos
 ./scripts/linux/backup-rotativo.sh --origem /srv/dados --destino /var/backups/dados --dias 7 --dry-run
-
-# Execução real
 ./scripts/linux/backup-rotativo.sh --origem /srv/dados --destino /var/backups/dados --dias 7
 ```
 
----
+## Lab Docker e anotações
 
-## Laboratório Docker e Guias Técnicos
+- [Lab Docker de Samba](labs/samba-docker/README.md): sobe um servidor Samba local com duas pastas (`Publico` e `TI`) para testar leitura/escrita pelo Windows.
+- [Checklist de redes em camadas](docs/checklist-troubleshooting-redes.md): ordem que sigo para isolar problema de rede (cabo/link até DNS e porta do serviço).
+- [Anotações de Samba + Active Directory](docs/lab-samba-active-directory.md): resumo prático sobre permissões POSIX + `smb.conf`, `testparm` e erros comuns.
 
-- **[Lab Docker – Servidor Samba (`labs/samba-docker/`)](labs/samba-docker/README.md):** sobe um servidor Samba de testes em segundos com `docker compose up -d` para praticar permissões (leitura vs. escrita) e acesso SMB a partir do Windows.
-- **[Checklist de Troubleshooting de Redes em Camadas](docs/checklist-troubleshooting-redes.md):** fluxo passo a passo (Física → IP/DHCP → Gateway → DNS → Aplicação), comparativo de comandos Windows vs. Linux e critérios de escalonamento.
-- **[Guia Técnico: Samba (Linux) + Active Directory](docs/lab-samba-active-directory.md):** permissões em duas camadas (Samba + POSIX/ACL), exemplo genérico de `smb.conf`, `testparm` e roteiro de testes.
-
----
-
-## Qualidade e Automação (CI)
-
-Todos os scripts Bash são validados automaticamente via **GitHub Actions** (`.github/workflows/ci.yml`) em cada push/PR com:
-- Verificação de sintaxe (`bash -n`);
-- Análise estática com **ShellCheck**;
-- Testes funcionais reais em runner Ubuntu.
-
----
-
-## Autor
-
-**Enrico Táfnes Maia Cirino** — Sistemas de Informação | Suporte Técnico e Infraestrutura de TI  
-[LinkedIn](https://www.linkedin.com/in/enrico-tafnes) · [GitHub](https://github.com/EnricoTMC)
+Os scripts Bash passam por checagem automática de sintaxe, ShellCheck e teste de execução no GitHub Actions a cada push.
